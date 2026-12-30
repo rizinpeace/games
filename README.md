@@ -1,13 +1,17 @@
 # Oliveros Game Night
 
-Eight browser games for family and friends, built for [games.oliveros.info](https://games.oliveros.info).
+Twelve browser games for family and friends, built for [games.oliveros.info](https://games.oliveros.info).
 
 | Game | Players | What it is |
 | --- | --- | --- |
 | Quiz Night | 1 to 50 | Live quiz: questions on a big screen, answers on phones. Includes a quiz maker and a one-device mode. |
+| Pinoy Henyo | 2 to 6 pairs | Guess the word on your forehead. Answers are only Oo, Hindi or Pwede. |
 | Guess the Phrase | 1 to 6 | Spin the wheel, call letters, solve the phrase. |
 | Memory Match | 1 to 4 | Flip cards and find pairs. |
 | Math Rockets | 1 or 2 | Quick sums as a race to the moon, with a level for each player. |
+| Sungka | 1 or 2 | The Filipino shell game, against a friend or the computer. |
+| Snakes and Ladders | 2 to 6 | Roll, climb and slide to 100. |
+| Bingo Night | 2 to 50 | Caller on a big screen, cards on phones. Needs no Supabase. |
 | Doodle Dash | 2 to 8 | Draw a secret word while the others guess. |
 | Act It Out | 2 to 6 teams | Charades with a timer. |
 | Word Bomb | 2 to 8 | Name something that fits, then pass the bomb. |
@@ -41,6 +45,7 @@ Good to know:
 
 - Quiz questions: `js/data/quizzes.js`, or "Make your own quiz" in the game.
 - Phrases, drawing words, charades and topics: `js/data/words.js`.
+- Pinoy Henyo words: `js/data/henyo.js`.
 - A new game: add an entry in `js/games.js`, then a file with the same id in `js/games/` that exports a function taking `{ root, s, game }`. Start timers and listeners through `s`, so they stop when the player leaves. Add the file to the list in `sw.js` too.
 
 ## Third-party files

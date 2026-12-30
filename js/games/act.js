@@ -1,7 +1,7 @@
 import { h, dealer, clamp, calm } from '../lib/core.js';
 import { icon } from '../lib/art.js';
 import { sfx } from '../lib/sound.js';
-import { setup, show, btn, podium, handover, countdown, timerRing, runTimer, scorebar } from '../lib/ui.js';
+import { setup, show, btn, podium, handover, countdown, timerRing, runTimer, recap } from '../lib/ui.js';
 import { anim, burstAt, enter } from '../lib/fx.js';
 import { ACT } from '../data/words.js';
 
@@ -37,12 +37,7 @@ export default function act({ root, s, game }) {
         await t.wait(calm() ? 60 : 240); busy = false; if (!over) deckCards();
       }
       t.on(window, 'keydown', (e) => { if (e.repeat) return; if (e.key === 'ArrowRight') fling(1); if (e.key === 'ArrowLeft') fling(-1); });
-      deckCards(); runTimer(t, secs, ring, async () => { over = true; sfx.gong(); await t.wait(500); t.dispose(); recap(team, log); });
-    }
-    function recap(team, log) {
-      const n = h('b', {}, ''), count = () => { n.textContent = log.filter((x) => x.ok).length; }; count();
-      const list = h('div', { class: 'recap' }, log.map((x) => { const b = h('button', { type: 'button', 'aria-pressed': String(x.ok), onclick: () => { x.ok = !x.ok; b.setAttribute('aria-pressed', String(x.ok)); b.firstChild.innerHTML = icon(x.ok ? 'check' : 'x'); sfx.tap(); count(); } }, h('span', { html: icon(x.ok ? 'check' : 'x') }), x.word); return b; }));
-      show(root, h('section', { class: 'hand' }, h('h1', {}, 'Time!'), h('p', { class: 'lead' }, `${team.name} scored `, n, '. Tap a card to correct it.'), log.length ? list : h('p', {}, 'No cards finished this turn.'), btn(turn + 1 >= total ? 'See the winner' : 'Next team', () => { team.score += log.filter((x) => x.ok).length; turn++; next(); }, 'main big')));
+      deckCards(); runTimer(t, secs, ring, async () => { over = true; sfx.gong(); await t.wait(500); t.dispose(); recap(root, { team, log, last: turn + 1 >= total, done: () => { turn++; next(); } }); });
     }
   }
 }

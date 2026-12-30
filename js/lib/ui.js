@@ -150,4 +150,10 @@ export function handover(root, p, title, text, go, label = "I'm ready") {
   show(root, h('section', { class: 'hand' }, h('div', { class: 'hand-pic', html: meeple({ ...p, mood: 'joy' }) }), h('h1', {}, title), h('p', { class: 'lead' }, text), btn(label, go, 'main big')));
   sfx.whoosh();
 }
+// End of a word turn: tap a word to correct it, then bank the score.
+export function recap(root, { team, log, last, done }) {
+  const n = h('b', {}, ''), count = () => { n.textContent = log.filter((x) => x.ok).length; }; count();
+  const list = h('div', { class: 'recap' }, log.map((x) => { const b = h('button', { type: 'button', 'aria-pressed': String(x.ok), onclick: () => { x.ok = !x.ok; b.setAttribute('aria-pressed', String(x.ok)); b.firstChild.innerHTML = icon(x.ok ? 'check' : 'x'); sfx.tap(); count(); } }, h('span', { html: icon(x.ok ? 'check' : 'x') }), x.word); return b; }));
+  show(root, h('section', { class: 'hand' }, h('h1', {}, 'Time!'), h('p', { class: 'lead' }, `${team.name} scored `, n, log.length ? '. Tap a word to correct it.' : '.'), log.length > 0 && list, btn(last ? 'See the winner' : 'Next team', () => { team.score += log.filter((x) => x.ok).length; done(); }, 'main big')));
+}
 export { shake, stagger, pop, enter };

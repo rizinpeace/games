@@ -1,4 +1,4 @@
-import { h, scope, calm, rand } from './lib/core.js';
+import { h, scope, calm, rand, keepAwake } from './lib/core.js';
 import { GAMES } from './games.js';
 import { meeple, icon } from './lib/art.js';
 import { sfx, muted, setMuted, music } from './lib/sound.js';
@@ -40,6 +40,7 @@ function setTheme(c) { document.documentElement.style.setProperty('--game', c); 
 
 async function game(g, s, arg) {
   document.title = `${g.title} · Oliveros Game Night`; setTheme(g.color);
+  keepAwake(s);
   const root = h('div', { class: 'root' });
   const help = () => dialog(`How to play ${g.title}`, h('ol', { class: 'how' }, g.how.map((t) => h('li', {}, t))), btn('Got it', (e) => e.target.closest('dialog').close(), 'main'));
   app.replaceChildren(h('div', { class: `play g-${g.id}` },
@@ -55,14 +56,14 @@ async function game(g, s, arg) {
 }
 
 async function route() {
-  const my = ++token, hash = location.hash.slice(1), m = /^join-([A-Za-z]{4})$/.exec(hash);
-  const g = GAMES.find((x) => x.id === (m ? 'quiz' : hash));
+  const my = ++token, hash = location.hash.slice(1), m = /^join-([A-Za-z]{4})$/.exec(hash), card = /^bingo-(line|corners|x|full)$/.exec(hash);
+  const g = GAMES.find((x) => x.id === (m ? 'quiz' : card ? 'bingo' : hash));
   const from = tapped; tapped = null;
   const swap = async () => {
     if (my !== token) return;
     current?.dispose(); music(false); document.querySelectorAll('dialog').forEach((d) => d.remove()); scrollTo(0, 0);
     const s = (current = scope());
-    if (g) await game(g, s, m && m[1].toUpperCase()); else home(s);
+    if (g) await game(g, s, m ? m[1].toUpperCase() : card?.[1]); else home(s);
   };
   if (current) await wipe(g ? g.color : '#ffc21a', from?.[0], from?.[1], swap); else await swap();
 }

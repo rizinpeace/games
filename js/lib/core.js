@@ -49,6 +49,12 @@ export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
+// Phones stay awake while a game is open, where the browser allows it.
+export function keepAwake(s) {
+  let lock; const ask = async () => { if (document.hidden || s.dead) return; try { lock = await navigator.wakeLock?.request('screen'); if (s.dead) lock?.release(); } catch { /* not allowed: the phone dims as usual */ } };
+  s.on(document, 'visibilitychange', ask); s.add(() => lock?.release().catch(() => {})); ask();
+}
+
 // Deals items in random order and only repeats once all have been seen, across games.
 export function dealer(key, items) {
   const seen = new Set(store.get('seen.' + key, []));
