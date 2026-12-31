@@ -57,11 +57,11 @@ export function keepAwake(s) {
 
 // Deals items in random order and only repeats once all have been seen, across games.
 export function dealer(key, items) {
-  const seen = new Set(store.get('seen.' + key, []));
+  const id = (x) => (typeof x === 'string' ? x : JSON.stringify(x)), now = new Set(items.map(id)), seen = new Set(store.get('seen.' + key, []).filter((x) => now.has(x)));
   return () => {
-    let left = items.map((_, i) => i).filter((i) => !seen.has(i));
-    if (!left.length) { seen.clear(); left = items.map((_, i) => i); }
-    const i = pick(left); seen.add(i); store.set('seen.' + key, [...seen]);
-    return items[i];
+    let left = items.filter((x) => !seen.has(id(x)));
+    if (!left.length) { seen.clear(); left = items; }
+    const x = pick(left); seen.add(id(x)); store.set('seen.' + key, [...seen]);
+    return x;
   };
 }

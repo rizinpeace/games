@@ -4,9 +4,11 @@ import { meeple, icon } from './lib/art.js';
 import { sfx, muted, setMuted, music } from './lib/sound.js';
 import { wipe, pop, anim, stagger } from './lib/fx.js';
 import { dialog, btn, show } from './lib/ui.js';
+import { SPEC, ready } from './lib/content.js';
 
 const app = document.getElementById('app');
 let current, tapped, token = 0;
+const EDIT = { id: 'customise', title: 'Customise', color: '#46317d', how: ['Pick a game, then add, change or remove its questions or words.', '"Add many" takes a whole list at once, one entry per line.', 'Nothing changes in the games until you press Save.', 'You can always bring back the original list.'] };
 
 const soundBtn = () => { const b = h('button', { type: 'button', class: 'round', 'aria-label': 'Sound', 'aria-pressed': String(!muted), html: icon(muted ? 'mute' : 'sound'), onclick: () => { setMuted(!muted); b.innerHTML = icon(muted ? 'mute' : 'sound'); b.setAttribute('aria-pressed', String(!muted)); } }); return b; };
 const fullBtn = () => document.fullscreenEnabled && h('button', { type: 'button', class: 'round fs', 'aria-label': 'Full screen', html: icon('full'), onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}) });
@@ -27,7 +29,7 @@ function home(s) {
   app.replaceChildren(h('main', { class: 'home' },
     h('header', { class: 'hero' }, h('div', { class: 'tools' }, soundBtn(), fullBtn()), h('div', { class: 'hero-row' }, h('div', { class: 'words' }, h('h1', {}, 'Oliveros Game Night'), h('p', {}, 'Pull a box off the shelf. No app, no sign-up.'), join), cast)),
     h('nav', { class: 'shelf', 'aria-label': 'Games' }, boxes),
-    h('footer', {}, h('p', {}, 'Made for family and friends. Your names and best scores stay on this device.'))));
+    h('footer', {}, h('a', { class: 'btn', href: '#customise' }, 'Customise the questions and words'), h('p', {}, 'Made for family and friends. Your names and best scores stay on this device.'))));
   stagger(boxes.map((b) => b.firstChild), 60, -60);
   // The cast looks at the pointer.
   const eyes = [...cast.querySelectorAll('.eyes')];
@@ -47,7 +49,7 @@ async function game(g, s, arg) {
     h('header', { class: 'bar' }, h('a', { class: 'round', href: '#', 'aria-label': 'Back to the shelf', html: icon('home') }), h('b', {}, g.title), h('span', { class: 'gap' }), h('button', { type: 'button', class: 'round', 'aria-label': 'How to play', html: icon('help'), onclick: help }), soundBtn(), fullBtn()),
     h('main', { class: 'stage' }, root)));
   try {
-    const mod = await import(`./games/${g.id}.js`);
+    const [mod] = await Promise.all([import(`./games/${g.id}.js`), SPEC[g.id] && ready()]);
     if (!s.dead) mod.default({ root, s, game: g, arg });
   } catch (e) {
     console.error(e);
@@ -57,16 +59,17 @@ async function game(g, s, arg) {
 
 async function route() {
   const my = ++token, hash = location.hash.slice(1), m = /^join-([A-Za-z]{4})$/.exec(hash), card = /^bingo-(line|corners|x|full)$/.exec(hash);
-  const g = GAMES.find((x) => x.id === (m ? 'quiz' : card ? 'bingo' : hash));
+  const edit = /^customise(?:-([a-z]+))?$/.exec(hash), g = edit ? EDIT : GAMES.find((x) => x.id === (m ? 'quiz' : card ? 'bingo' : hash));
   const from = tapped; tapped = null;
   const swap = async () => {
     if (my !== token) return;
     current?.dispose(); music(false); document.querySelectorAll('dialog').forEach((d) => d.remove()); scrollTo(0, 0);
     const s = (current = scope());
-    if (g) await game(g, s, m ? m[1].toUpperCase() : card?.[1]); else home(s);
+    if (g) await game(g, s, m ? m[1].toUpperCase() : (card || edit)?.[1]); else home(s);
   };
   if (current) await wipe(g ? g.color : '#ffc21a', from?.[0], from?.[1], swap); else await swap();
 }
 addEventListener('hashchange', route);
+ready();
 route();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

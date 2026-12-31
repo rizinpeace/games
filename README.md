@@ -32,7 +32,7 @@ Run the checks with `npm test`.
 2. Copy the project URL and the **publishable** key (Settings, API Keys) into `js/config.js`.
 3. Under Realtime settings, leave **Allow public access** on. That is the default.
 
-No tables or SQL are needed. The quiz uses Realtime Broadcast only, and nothing is stored in Supabase.
+The live quiz needs no tables or SQL: it uses Realtime Broadcast only, and nothing about the players is stored.
 
 Good to know:
 
@@ -41,11 +41,23 @@ Good to know:
 - The [free plan](https://supabase.com/docs/guides/realtime/limits) allows 200 connections and 100 messages a second. Phones reply only to the host to stay well below that.
 - Free projects [pause after about 7 days](https://supabase.com/docs/guides/platform/free-project-pausing) with little database activity, and quiz games do not count as database activity. If a room will not open, press **Resume project** in the Supabase dashboard.
 
-## Add more content
+## Customise the questions and words
 
-- Quiz questions: `js/data/quizzes.js`, or "Make your own quiz" in the game.
-- Phrases, drawing words, charades and topics: `js/data/words.js`.
-- Pinoy Henyo words: `js/data/henyo.js`.
+Open **Customise** at the bottom of the home page, or the link on a game's start screen. It covers Quiz Night, Guess the Phrase, Pinoy Henyo, Doodle Dash, Act It Out and Word Bomb.
+
+Without any set-up, changes stay on the device where they were made. To share them with everyone who opens the site:
+
+1. Open the SQL editor of the Supabase project and paste `supabase/shared-content.sql`.
+2. Replace `CHANGE-ME` with a passcode of your own, and press Run.
+3. Reload the site. Saving now asks for that passcode. Playing never does.
+
+Run the same file again to change the passcode. Never commit the file with your passcode in it.
+Everyone can read the shared lists, including the quiz answers, so don't put private things in them.
+
+The built-in lists are in `js/data/`.
+
+## Add a game
+
 - A new game: add an entry in `js/games.js`, then a file with the same id in `js/games/` that exports a function taking `{ root, s, game }`. Start timers and listeners through `s`, so they stop when the player leaves. Add the file to the list in `sw.js` too.
 
 ## Third-party files

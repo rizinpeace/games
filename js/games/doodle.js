@@ -3,7 +3,7 @@ import { COLORS, COLOR_NAMES, meeple, icon } from '../lib/art.js';
 import { sfx } from '../lib/sound.js';
 import { setup, show, btn, scorebar, podium, handover, dialog, timerRing, runTimer } from '../lib/ui.js';
 import { confetti, pop, stagger } from '../lib/fx.js';
-import { DOODLE } from '../data/words.js';
+import { get } from '../lib/content.js';
 
 const INKS = ['#211a3b', '#f2452f', '#ff7a1a', '#ffb800', '#12a05c', '#2fb8f0', '#2b59f0', '#7a3fc4', '#ff6fae', '#9a5a2b', '#ffffff'];
 const INK_NAMES = ['black', 'red', 'orange', 'yellow', 'green', 'sky', 'blue', 'purple', 'pink', 'brown', 'eraser'];
@@ -25,6 +25,7 @@ function drawing(s) {
 }
 
 export default function doodle({ root, s, game }) {
+  const DOODLE = Object.fromEntries(get('doodle'));
   setup(root, { game, min: 2, max: 8, options: [
     { key: 'level', label: 'Words', values: [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']], def: 'easy' },
     { key: 'secs', label: 'Drawing time', values: [[45, '45 s'], [75, '75 s'], [120, '2 min']], def: 75 },
@@ -39,7 +40,7 @@ export default function doodle({ root, s, game }) {
       handover(root, artist, `${artist.name} draws`, `Turn ${turn + 1} of ${total}. Pass the device over and look away, everyone!`, () => choose(artist));
     }
     function choose(artist) {
-      const words = [deal(), deal(), deal()];
+      const words = []; for (let i = 0; words.length < 3 && i < 200; i++) { const w = deal(); if (!words.includes(w)) words.push(w); }
       const list = h('div', { class: 'choices' }, words.map((w) => h('button', { type: 'button', class: 'choice', onclick: () => { sfx.go(); draw(artist, w); } }, w)));
       show(root, h('section', { class: 'hand' }, h('h1', {}, 'Pick your word'), h('p', { class: 'lead' }, `Only ${artist.name} should see this.`), list)); stagger(list.children, 90);
     }

@@ -3,7 +3,7 @@ import { COLORS, meeple } from '../lib/art.js';
 import { sfx } from '../lib/sound.js';
 import { setup, show, btn, scorebar, podium, countdown } from '../lib/ui.js';
 import { anim, burst, burstAt, shake, pop } from '../lib/fx.js';
-import { TOPICS } from '../data/words.js';
+import { get } from '../lib/content.js';
 
 const BOMB = `<svg viewBox="0 0 220 230"><path class="fuse" d="M150 62Q168 18 202 34" fill="none" stroke="#e9c48a" stroke-width="9" stroke-linecap="round"/><g class="spark" transform="translate(203 34)"><path d="M0-22L5-7L20-10L9 1L18 14L3 9L-5 22L-7 7L-22 5L-10-4L-15-18L-2-10Z" fill="#ffb800"/><circle r="7" fill="#fff"/></g><rect x="122" y="52" width="42" height="28" rx="6" transform="rotate(28 143 66)" fill="#443a68"/><circle cx="106" cy="140" r="82" fill="#211a3b"/><path d="M150 72Q210 130 160 202Q190 176 188 138T150 72Z" fill="#000" opacity=".25"/><path d="M50 108Q64 78 96 72" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round" opacity=".6"/><g class="look"><ellipse cx="82" cy="132" rx="13" ry="17" fill="#fff"/><ellipse cx="130" cy="132" rx="13" ry="17" fill="#fff"/><circle cx="85" cy="136" r="6.5" fill="#211a3b"/><circle cx="127" cy="136" r="6.5" fill="#211a3b"/></g><path class="grin" d="M84 174Q106 160 128 174" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>`;
 
@@ -14,7 +14,7 @@ export default function bomb({ root, s, game }) {
     { key: 'fuse', label: 'Fuse', values: [['short', 'Short'], ['long', 'Long']], def: 'long' }], onstart: play });
 
   function play(players, { topic, lives, fuse }) {
-    const deal = dealer('bomb', TOPICS); players.forEach((p) => { p.lives = lives; }); let turn = 0, out = 0;
+    const deal = dealer('bomb', get('bomb')[0][1]); players.forEach((p) => { p.lives = lives; }); let turn = 0, out = 0;
     const alive = () => players.filter((p) => p.lives > 0);
     const step = () => { do turn = (turn + 1) % players.length; while (players[turn].lives <= 0); };
     round();

@@ -2,6 +2,7 @@
 import { h, store, clamp, plural } from './core.js';
 import { meeple, icon, COLORS, COLOR_NAMES } from './art.js';
 import { sfx } from './sound.js';
+import { SPEC } from './content.js';
 import { anim, pop, enter, stagger, confetti, countUp, shake } from './fx.js';
 
 export const btn = (label, onclick, cls = '', props = {}) => h('button', { type: 'button', class: 'btn ' + cls, onclick: (e) => { sfx.tap(); onclick?.(e); }, ...props }, label);
@@ -75,7 +76,7 @@ export function roster(players, { min, max, noun = 'player', key, Label, onchang
 export function setup(root, { game, min = 1, max = 6, noun, options = [], onstart, extra }) {
   const saved = store.get('opt.' + game.id, {}), opt = {};
   const segs = options.map((o) => {
-    opt[o.key] = o.values.some(([v]) => v === saved[o.key]) ? saved[o.key] : o.def;
+    opt[o.key] = o.values.some(([v]) => v === saved[o.key]) ? saved[o.key] : o.values.some(([v]) => v === o.def) ? o.def : o.values[0][0];
     return segmented(o.label, o.values, opt[o.key], (v) => { opt[o.key] = v; store.set('opt.' + game.id, opt); });
   });
   const key = noun ? noun + 's' : 'players', Label = noun ? noun[0].toUpperCase() + noun.slice(1) : 'Player', players = loadPlayers(min, max, key, Label);
@@ -83,7 +84,7 @@ export function setup(root, { game, min = 1, max = 6, noun, options = [], onstar
     h('div', { class: 'setup-art', html: game.cover() }),
     h('div', { class: 'panel' }, h('h1', {}, game.title), h('p', { class: 'lead' }, game.blurb),
       [h('h3', {}, noun ? `Who's in? (${plural(min, noun)} or more)` : "Who's playing?"), roster(players, { min, max, noun, key, Label })],
-      segs, extra,
+      segs, extra, SPEC[game.id] && h('a', { class: 'link', href: '#customise-' + game.id }, `Change the ${SPEC[game.id].unit}s in this game`),
       btn('Start', () => { sfx.go(); store.set(key, players); onstart(players.map((p, i) => ({ ...p, i, score: 0 })), { ...opt }); }, 'main big'))));
   const art = root.querySelector('.setup-art'); anim(art, [{ transform: 'rotate(-14deg) scale(.6)', opacity: 0 }, { transform: 'rotate(-4deg)', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.2,1.5,.4,1)' });
   enter(root.querySelector('.panel'), 80);

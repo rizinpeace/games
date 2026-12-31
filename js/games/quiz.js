@@ -3,13 +3,11 @@ import { COLORS, meeple, icon } from '../lib/art.js';
 import { sfx, music } from '../lib/sound.js';
 import { setup, show, btn, segmented, avatarPicker, scorebar, podium, dialog, countdown, timerRing, runTimer, ranked } from '../lib/ui.js';
 import { anim, burstAt, confetti, countUp, enter, floater, pop, shake, stagger } from '../lib/fx.js';
-import { QUIZZES } from '../data/quizzes.js';
+import { get } from '../lib/content.js';
 import { hostRoom, joinRoom, online } from '../lib/room.js';
 import { qrcode } from '../../vendor/qrcode.js';
 
 const SHAPES = ['star', 'heart', 'moon', 'bolt'], READ = 3.5;
-const custom = () => { const c = store.get('quizzes', []); return Array.isArray(c) ? c : []; };
-const allQuizzes = () => [...custom(), ...QUIZZES];
 
 // Fast answers earn up to 1000, slow ones 500, plus up to 500 for a streak.
 export const points = (ms, limit, streak) => Math.round(1000 * (1 - ms / limit / 2)) + Math.min(streak - 1, 5) * 100;
@@ -23,7 +21,7 @@ export default function quiz(ctx) {
   if (arg) return player(ctx, arg);
   music(false);
   show(root, h('section', { class: 'setup still' }, h('div', { class: 'setup-art', html: game.cover() }), h('div', { class: 'panel' }, h('h1', {}, game.title), h('p', { class: 'lead' }, game.blurb),
-    btn('Host on this screen', () => choose(ctx, 'host'), 'main big'), btn('Join with a code', () => askCode(), 'big'), btn('Play on one device', () => choose(ctx, 'couch'), 'big'), btn('Make your own quiz', () => editor(ctx), 'ghost'),
+    btn('Host on this screen', () => choose(ctx, 'host'), 'main big'), btn('Join with a code', () => askCode(), 'big'), btn('Play on one device', () => choose(ctx, 'couch'), 'big'), h('a', { class: 'btn ghost', href: '#customise-quiz' }, 'Make or edit quizzes'),
     !online && h('p', { class: 'note' }, 'Phones can join once Supabase is connected. Until then, a hosted room only reaches other tabs in this browser. Playing on one device works now.'))));
   enter(root.querySelector('.panel'), 60);
 }
@@ -34,7 +32,7 @@ function askCode() {
 }
 
 function choose(ctx, mode) {
-  const { root } = ctx, opt = { count: 10, secs: 20, id: 'mix', ...store.get('quiz.opt', {}) }, list = allQuizzes(); if (!list.some((q) => q.id === opt.id)) opt.id = 'mix';
+  const { root } = ctx, opt = { count: 10, secs: 20, id: 'mix', ...store.get('quiz.opt', {}) }, list = get('quiz'); if (!list.some((q) => q.id === opt.id)) opt.id = list[0].id;
   const save = () => store.set('quiz.opt', opt);
   const tiles = h('div', { class: 'packs', role: 'group', 'aria-label': 'Quiz' }, list.map((q, i) => h('button', { type: 'button', class: 'pack', 'aria-pressed': String(q.id === opt.id), style: { '--c': COLORS[(i * 3 + 7) % 8] }, onclick: (e) => { opt.id = q.id; save(); sfx.tap(); [...tiles.children].forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } }, h('b', {}, q.name), h('span', {}, plural(q.q.length, 'question')))));
   show(root, h('section', { class: 'pickq' }, h('h1', {}, 'Choose a quiz'), tiles, h('div', { class: 'panel slim' }, segmented('Questions', [[5, '5'], [10, '10'], [0, 'All']], opt.count, (v) => { opt.count = v; save(); }), segmented('Time to answer', [[10, '10 s'], [20, '20 s'], [30, '30 s']], opt.secs, (v) => { opt.secs = v; save(); }),
@@ -184,32 +182,4 @@ async function player({ root, s, game }, code) {
   s.add(() => { if (joined) room.send({ t: 'bye', id }); const r = room; setTimeout(() => r.close(), 600); });
   s.on(document, 'visibilitychange', () => { if (!document.hidden) hello(); });
   if (known && me.name) { wanted = true; hello(); s.later(() => { if (!joined) { wanted = false; form(); } }, 2500); } else form();
-}
-
-/* ---------- Your own quizzes ---------- */
-function editor(ctx, id) {
-  const { root } = ctx, mine = custom();
-  if (!id) {
-    return show(root, h('section', { class: 'pickq' }, h('h1', {}, 'Your quizzes'), h('p', { class: 'lead' }, 'Saved on this device. Use "Copy as text" to move one to another device.'), h('div', { class: 'packs' }, mine.map((q) => h('button', { type: 'button', class: 'pack', onclick: () => editor(ctx, q.id) }, h('b', {}, q.name), h('span', {}, plural(q.q.length, 'question'))))),
-      h('div', { class: 'row' }, btn('New quiz', () => editor(ctx, 'new'), 'main big'), btn('Back', () => quiz(ctx), 'big'))));
-  }
-  const cur = mine.find((q) => q.id === id) || { id: 'c' + Date.now(), name: '', q: [] }; let draft = cur.q.map((x) => [...x]); if (!draft.length) draft.push(['', '', '', '', '']);
-  const name = h('input', { class: 'txt', id: 'quiz-name', maxLength: 30, placeholder: 'Quiz name, like Family trivia', value: cur.name, 'aria-label': 'Quiz name' }), rows = h('div', { class: 'ed-rows' }), err = h('p', { class: 'note', role: 'alert', hidden: true });
-  const draw = () => rows.replaceChildren(...draft.map((q, i) => { while (q.length < 5) q.push(''); return h('fieldset', { class: 'panel ed' }, h('div', { class: 'ed-h' }, h('b', {}, `Question ${i + 1}`), h('button', { type: 'button', class: 'round', 'aria-label': `Delete question ${i + 1}`, html: icon('bin'), onclick: () => { draft.splice(i, 1); if (!draft.length) draft.push(['', '', '', '', '']); draw(); } })), ['Question', 'Correct answer', 'Wrong answer', 'Wrong answer (optional)', 'Wrong answer (optional)'].map((lab, k) => h('label', { class: k === 1 ? 'good' : '' }, h('span', {}, lab), h('input', { class: 'txt', id: `q${i}-${k}`, maxLength: k ? 60 : 160, value: q[k], oninput: (e) => { q[k] = e.target.value; } })))); }));
-  const clean = () => draft.map((q) => q.map((x) => x.trim()).filter((x, k) => k < 3 || x)).filter((q) => q.some(Boolean));
-  const fail = (m) => { err.textContent = m; err.hidden = false; sfx.bad(); shake(err); err.scrollIntoView({ block: 'center' }); };
-  const asText = (list) => list.map((q) => q.join(' | ')).join('\n');
-  function save() {
-    const q = clean(); if (!name.value.trim()) return fail('Give the quiz a name.'); if (!q.length) return fail('Add at least one question.');
-    const bad = q.findIndex((x) => !x[0] || !x[1] || !x[2]); if (bad >= 0) return fail(`Question ${bad + 1} needs a question, a correct answer and at least one wrong answer.`);
-    const dup = q.findIndex((x) => new Set(x.slice(1).map((y) => y.toLowerCase())).size < x.length - 1); if (dup >= 0) return fail(`Question ${dup + 1} has the same answer twice.`);
-    const all = custom(), v = { id: cur.id, name: name.value.trim(), q }, k = all.findIndex((x) => x.id === cur.id); k >= 0 ? (all[k] = v) : all.push(v); store.set('quizzes', all); store.set('quiz.opt', { ...store.get('quiz.opt', {}), id: v.id }); sfx.win(); editor(ctx);
-  }
-  function paste() {
-    const area = h('textarea', { class: 'txt', id: 'paste-list', rows: 8, 'aria-label': 'Questions, one per line', placeholder: 'What is the capital of Japan? | Tokyo | Kyoto | Osaka | Seoul' });
-    const d = dialog('Paste questions', h('p', {}, 'One question per line, separated with | signs. Put the correct answer first.'), area, btn('Add them', () => { const add = area.value.split('\n').map((l) => l.split('|').map((x, k) => x.trim().slice(0, k ? 60 : 160)).slice(0, 5)).filter((l) => l.length >= 3 && l[0]); if (!add.length) { sfx.bad(); return shake(area, 6); } draft = [...draft.filter((q) => q.some((x) => x.trim())), ...add]; draw(); d.close(); }, 'main big'));
-  }
-  function copy() { const text = asText(clean()), area = h('textarea', { class: 'txt', id: 'copy-list', rows: 8, readOnly: true, 'aria-label': 'Quiz as text' }); area.value = text; const b = btn('Copy', async () => { try { await navigator.clipboard.writeText(text); } catch { area.select(); document.execCommand('copy'); } b.textContent = 'Copied'; }, 'main big'); dialog('Copy as text', h('p', {}, 'Paste this into "Paste questions" on the other device.'), area, b); }
-  function remove() { const d = dialog(`Delete ${cur.name}?`, h('p', {}, 'This cannot be undone.'), h('div', { class: 'row' }, btn('Keep it', () => d.close()), btn('Delete', () => { store.set('quizzes', custom().filter((x) => x.id !== cur.id)); d.close(); editor(ctx); }, 'main'))); }
-  draw(); show(root, h('section', { class: 'pickq' }, h('h1', {}, id === 'new' ? 'New quiz' : 'Edit quiz'), name, h('div', { class: 'row' }, btn('Paste questions', paste), btn('Copy as text', copy), id !== 'new' && btn('Delete quiz', remove)), rows, h('div', { class: 'row' }, btn('Add a question', () => { draft.push(['', '', '', '', '']); draw(); rows.lastChild.querySelector('input').focus(); }, 'big')), err, h('div', { class: 'row' }, btn('Save quiz', save, 'main big'), btn('Cancel', () => editor(ctx), 'big'))));
 }

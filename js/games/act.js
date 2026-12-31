@@ -3,9 +3,10 @@ import { icon } from '../lib/art.js';
 import { sfx } from '../lib/sound.js';
 import { setup, show, btn, podium, handover, countdown, timerRing, runTimer, recap } from '../lib/ui.js';
 import { anim, burstAt, enter } from '../lib/fx.js';
-import { ACT } from '../data/words.js';
+import { get } from '../lib/content.js';
 
 export default function act({ root, s, game }) {
+  const ACT = Object.fromEntries(get('act'));
   setup(root, { game, min: 2, max: 6, noun: 'team', options: [
     { key: 'deck', label: 'Cards', values: Object.keys(ACT).map((k) => [k, k]), def: 'Family mix' },
     { key: 'secs', label: 'Time per turn', values: [[45, '45 s'], [60, '60 s'], [90, '90 s']], def: 60 },

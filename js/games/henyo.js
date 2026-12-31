@@ -3,17 +3,18 @@ import { icon } from '../lib/art.js';
 import { sfx } from '../lib/sound.js';
 import { setup, show, btn, podium, handover, countdown, timerRing, runTimer, recap } from '../lib/ui.js';
 import { anim, burst, confetti } from '../lib/fx.js';
-import { HENYO } from '../data/henyo.js';
+import { get } from '../lib/content.js';
 
 export default function henyo({ root, s, game }) {
+  const groups = get('henyo');
   setup(root, { game, min: 2, max: 6, noun: 'team', options: [
-    { key: 'deck', label: 'Category', values: [['Halo-halo', 'Halo-halo (mix)'], ...Object.keys(HENYO).map((k) => [k, k])], def: 'Halo-halo' },
+    { key: 'deck', label: 'Category', values: [['Halo-halo', 'Halo-halo (mix)'], ...groups.map(([k]) => [k, k])], def: 'Halo-halo' },
     { key: 'mode', label: 'How to win', values: [['many', 'Most words'], ['one', 'One word, fastest wins']], def: 'many' },
     { key: 'secs', label: 'Time per pair', values: [[60, '1 min'], [120, '2 min'], [180, '3 min']], def: 120 },
     { key: 'laps', label: 'Rounds', values: [[1, '1'], [2, '2'], [3, '3']], def: 1 }], onstart: play });
 
   function play(teams, { deck, mode, secs, laps }) {
-    const words = Object.entries(HENYO).filter(([k]) => deck === 'Halo-halo' || k === deck).flatMap(([cat, l]) => l.map((w) => ({ cat, w })));
+    const words = groups.filter(([k]) => deck === 'Halo-halo' || k === deck).flatMap(([cat, l]) => l.map((w) => ({ cat, w })));
     const deal = dealer('henyo.' + deck, words), total = teams.length * laps, one = mode === 'one'; let turn = 0; next();
     function next() {
       if (turn >= total) return podium(root, s, teams, { again: () => henyo({ root, s, game }), unit: one ? ' s left' : ' words', title: teams.every((t) => !t.score) ? 'Walang nakahula!' : undefined });
